@@ -1,0 +1,1 @@
+This file is kept to trigger a fresh CI build after the Android SDK setup adjustment. See .github/workflows/build-apk.yml.
