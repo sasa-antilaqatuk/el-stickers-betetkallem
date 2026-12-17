@@ -1,0 +1,65 @@
+name: Build El Stickers Betetkallem APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Rebuild source archive
+        shell: bash
+        run: |
+          cat source-archive.part1 source-archive.part2 source-archive.part3 > /tmp/project.zip.b64
+          base64 --decode /tmp/project.zip.b64 > /tmp/project.zip
+          unzip -q /tmp/project.zip -d "$GITHUB_WORKSPACE"
+          test -f ElStickersBetetkallem/app/src/main/java/com/sasa/stickersbetetkallem/MainActivity.kt
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        run: gradle --no-daemon --stacktrace -p ElStickersBetetkallem assembleDebug
+
+      - name: Prepare APK file
+        run: |
+          mkdir -p dist
+          cp ElStickersBetetkallem/app/build/outputs/apk/debug/app-debug.apk dist/ElStickersBetetkallem-v1.0.0-debug.apk
+          sha256sum dist/ElStickersBetetkallem-v1.0.0-debug.apk > dist/SHA256SUMS.txt
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ElStickersBetetkallem-APK
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
