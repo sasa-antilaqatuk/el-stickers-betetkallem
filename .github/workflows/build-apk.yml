@@ -36,6 +36,7 @@ jobs:
           zstd -q -d --patch-from=/tmp/base-project.zip /tmp/v1.1.patch.zst -o /tmp/project-v1.1.zip
           unzip -q /tmp/project-v1.1.zip -d "$GITHUB_WORKSPACE"
           test -f ElStickersBetetkallem/app/src/main/java/com/sasa/stickersbetetkallem/MainActivity.kt
+          sed -i "s/import androidx.compose.material.icons.filled.Image$/import androidx.compose.material.icons.filled.Image as StickerImageIcon/; s/Icons.Default.Image/Icons.Default.StickerImageIcon/g" ElStickersBetetkallem/app/src/main/java/com/sasa/stickersbetetkallem/MainActivity.kt
           grep -q 'versionName = "1.1.0"' ElStickersBetetkallem/app/build.gradle.kts
 
       - name: Set up Java 17
