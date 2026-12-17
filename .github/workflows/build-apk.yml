@@ -27,7 +27,8 @@ jobs:
         run: |
           cat source-archive.part1 source-archive.part2 source-archive.part3 > /tmp/base.zip.b64
           base64 --decode /tmp/base.zip.b64 > /tmp/base-project.zip
-          cat source-patch-v1.1.part1 source-patch-v1.1.part2 source-patch-v1.1.part3 > /tmp/v1.1.patch.b64
+          echo "1adf1b5ab054667df3f7b2db32b8f04a3a6e991b36b59110897e4916c3284cc7  /tmp/base-project.zip" | sha256sum -c -
+          cat source-v11-delta-01.b64 source-v11-delta-02.b64 source-v11-delta-03.b64 source-v11-delta-04.b64 source-v11-delta-05.b64 source-v11-delta-06.b64 source-v11-delta-07.b64 > /tmp/v1.1.patch.b64
           base64 --decode /tmp/v1.1.patch.b64 > /tmp/v1.1.patch.zst
           if ! command -v zstd >/dev/null 2>&1; then
             sudo apt-get update
