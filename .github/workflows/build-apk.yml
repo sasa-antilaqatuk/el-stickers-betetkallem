@@ -34,6 +34,8 @@ jobs:
           echo "112353b6ba8ea368817767bd7d34ac9de5e1d73a1ca2919929946798c8800997  /tmp/v1.3-source.tar.bz2" | sha256sum -c -
           bzip2 -t /tmp/v1.3-source.tar.bz2
           tar -xjf /tmp/v1.3-source.tar.bz2 -C "$GITHUB_WORKSPACE"
+          git apply --check v13-build-fix.patch
+          git apply v13-build-fix.patch
 
           APP="ElStickersBetetkallem/app/src/main"
           test -f "$APP/java/com/sasa/stickersbetetkallem/MainActivity.kt"
