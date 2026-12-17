@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build-apk:
-    name: Build Android APK
+    name: Build Android APK v1.2.0
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -22,23 +22,34 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Rebuild versioned source archive
+      - name: Rebuild source archive through v1.2.0
         shell: bash
         run: |
+          set -euo pipefail
           cat source-archive.part1 source-archive.part2 source-archive.part3 > /tmp/base.zip.b64
           base64 --decode /tmp/base.zip.b64 > /tmp/base-project.zip
           echo "1adf1b5ab054667df3f7b2db32b8f04a3a6e991b36b59110897e4916c3284cc7  /tmp/base-project.zip" | sha256sum -c -
+
           cat source-v11-delta-01.b64 source-v11-delta-02.b64 source-v11-delta-03.b64 source-v11-delta-04.b64 source-v11-delta-05.b64 source-v11-delta-06.b64 source-v11-delta-07.b64 > /tmp/v1.1.patch.b64
           base64 --decode /tmp/v1.1.patch.b64 > /tmp/v1.1.patch.zst
+
           if ! command -v zstd >/dev/null 2>&1; then
             sudo apt-get update
             sudo apt-get install -y zstd
           fi
+
           zstd -q -d --patch-from=/tmp/base-project.zip /tmp/v1.1.patch.zst -o /tmp/project-v1.1.zip
-          unzip -q /tmp/project-v1.1.zip -d "$GITHUB_WORKSPACE"
+          test -s /tmp/project-v1.1.zip
+
+          base64 --decode source-v12-delta.b64 > /tmp/v1.2.patch.zst
+          zstd -q -d --patch-from=/tmp/project-v1.1.zip /tmp/v1.2.patch.zst -o /tmp/project-v1.2.zip
+          test -s /tmp/project-v1.2.zip
+
+          unzip -q /tmp/project-v1.2.zip -d "$GITHUB_WORKSPACE"
           test -f ElStickersBetetkallem/app/src/main/java/com/sasa/stickersbetetkallem/MainActivity.kt
-          sed -i "s/import androidx.compose.material.icons.filled.Image$/import androidx.compose.material.icons.filled.Image as StickerImageIcon/; s/Icons.Default.Image/Icons.Default.StickerImageIcon/g" ElStickersBetetkallem/app/src/main/java/com/sasa/stickersbetetkallem/MainActivity.kt
-          grep -q 'versionName = "1.1.0"' ElStickersBetetkallem/app/build.gradle.kts
+          grep -q 'versionName = "1.2.0"' ElStickersBetetkallem/app/build.gradle.kts
+          grep -q 'versionCode = 3' ElStickersBetetkallem/app/build.gradle.kts
+          echo "Verified the v1.2.0 Android source archive."
 
       - name: Set up Java 17
         uses: actions/setup-java@v5
@@ -71,19 +82,25 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Run Android unit tests
+        run: gradle --no-daemon --stacktrace -p ElStickersBetetkallem testDebugUnitTest
+
       - name: Build debug APK
         run: gradle --no-daemon --stacktrace -p ElStickersBetetkallem assembleDebug
 
-      - name: Prepare APK file
+      - name: Prepare APK and checksum
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p dist
-          cp ElStickersBetetkallem/app/build/outputs/apk/debug/app-debug.apk dist/ElStickersBetetkallem-v1.1.0-debug.apk
-          sha256sum dist/ElStickersBetetkallem-v1.1.0-debug.apk > dist/SHA256SUMS.txt
+          cp ElStickersBetetkallem/app/build/outputs/apk/debug/app-debug.apk dist/ElStickersBetetkallem-v1.2.0-debug.apk
+          sha256sum dist/ElStickersBetetkallem-v1.2.0-debug.apk > dist/SHA256SUMS.txt
+          ls -lh dist/*
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ElStickersBetetkallem-APK-v1.1.0
+          name: ElStickersBetetkallem-APK-v1.2.0
           path: dist/*
           if-no-files-found: error
           retention-days: 30
