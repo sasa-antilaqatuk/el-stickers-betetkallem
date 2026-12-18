@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build-apk:
-    name: Build Android APK v1.3.0
+    name: Build Android APK v1.3.1
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -24,7 +24,7 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Restore complete verified v1.3.0 source
+      - name: Restore v1.3 base and apply verified reliability fixes
         shell: bash
         run: |
           set -euo pipefail
@@ -34,19 +34,29 @@ jobs:
           echo "112353b6ba8ea368817767bd7d34ac9de5e1d73a1ca2919929946798c8800997  /tmp/v1.3-source.tar.bz2" | sha256sum -c -
           bzip2 -t /tmp/v1.3-source.tar.bz2
           tar -xjf /tmp/v1.3-source.tar.bz2 -C "$GITHUB_WORKSPACE"
-          git apply --check v13-build-fix.patch
-          git apply v13-build-fix.patch
+
+          cat v131-hotfix-01.b64 v131-hotfix-02.b64 v131-hotfix-03.b64 > /tmp/v1.3.1-hotfix.patch.bz2.b64
+          test "$(wc -c < /tmp/v1.3.1-hotfix.patch.bz2.b64 | tr -d ' ')" = "14984"
+          base64 --decode /tmp/v1.3.1-hotfix.patch.bz2.b64 > /tmp/v1.3.1-hotfix.patch.bz2
+          echo "6f119fb02d3c9cdf19a98fcd88726cce9bd4ce95eafcde5414fb7c4a0d42fda5  /tmp/v1.3.1-hotfix.patch.bz2" | sha256sum -c -
+          bzip2 -t /tmp/v1.3.1-hotfix.patch.bz2
+          bzip2 -dc /tmp/v1.3.1-hotfix.patch.bz2 > /tmp/v1.3.1-hotfix.patch
+          git apply --check /tmp/v1.3.1-hotfix.patch
+          git apply /tmp/v1.3.1-hotfix.patch
 
           APP="ElStickersBetetkallem/app/src/main"
           test -f "$APP/java/com/sasa/stickersbetetkallem/MainActivity.kt"
           test -f "$APP/java/com/sasa/stickersbetetkallem/StickerPackStore.kt"
           test -f "$APP/java/com/sasa/stickersbetetkallem/StickerContentProvider.kt"
-          test -f "$APP/res/xml/whatsapp_sticker_pack.xml"
-          grep -q 'versionName = "1.3.0"' ElStickersBetetkallem/app/build.gradle.kts
-          grep -q 'versionCode = 4' ElStickersBetetkallem/app/build.gradle.kts
-          grep -q 'com.whatsapp.intent.action.ENABLE_STICKER_PACK' "$APP/java/com/sasa/stickersbetetkallem/MainActivity.kt"
-          grep -q 'WEBP' "$APP/java/com/sasa/stickersbetetkallem/StickerPackStore.kt"
-          echo "Complete v1.3.0 source and WhatsApp pack provider verified."
+          test -f ElStickersBetetkallem/app/src/test/java/com/sasa/stickersbetetkallem/StickerContractTest.kt
+          grep -q 'versionName = "1.3.1"' ElStickersBetetkallem/app/build.gradle.kts
+          grep -q 'versionCode = 5' ElStickersBetetkallem/app/build.gradle.kts
+          grep -q 'sticker_pack_identifier' "$APP/java/com/sasa/stickersbetetkallem/StickerContentProvider.kt"
+          grep -q 'sticker_file_name' "$APP/java/com/sasa/stickersbetetkallem/StickerContentProvider.kt"
+          grep -q 'android:readPermission="com.whatsapp.sticker.READ"' "$APP/AndroidManifest.xml"
+          grep -q 'imageDataVersion' "$APP/java/com/sasa/stickersbetetkallem/StickerPackStore.kt"
+          grep -q 'ExifInterface' "$APP/java/com/sasa/stickersbetetkallem/MainActivity.kt"
+          echo "v1.3.1 source and WhatsApp provider contract verified."
 
       - name: Set up Java 17
         uses: actions/setup-java@v5
@@ -86,19 +96,20 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon --stacktrace -p ElStickersBetetkallem assembleDebug
 
-      - name: Prepare APK and checksum
+      - name: Prepare APK, source archive and checksums
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp ElStickersBetetkallem/app/build/outputs/apk/debug/app-debug.apk dist/ElStickersBetetkallem-v1.3.0-debug.apk
-          sha256sum dist/ElStickersBetetkallem-v1.3.0-debug.apk > dist/SHA256SUMS.txt
+          cp ElStickersBetetkallem/app/build/outputs/apk/debug/app-debug.apk dist/ElStickersBetetkallem-v1.3.1-debug.apk
+          zip -qr dist/ElStickersBetetkallem-v1.3.1-source.zip ElStickersBetetkallem
+          (cd dist && sha256sum ElStickersBetetkallem-v1.3.1-debug.apk ElStickersBetetkallem-v1.3.1-source.zip > SHA256SUMS.txt)
           ls -lh dist/*
 
-      - name: Upload APK artifact
+      - name: Upload APK and source artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ElStickersBetetkallem-APK-v1.3.0
+          name: ElStickersBetetkallem-APK-v1.3.1
           path: dist/*
           if-no-files-found: error
           retention-days: 30
