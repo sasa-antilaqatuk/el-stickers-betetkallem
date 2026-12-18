@@ -174,15 +174,15 @@ jobs:
           s = p.read_text(encoding="utf-8")
           old = '    @Test\n    fun webpFilesMustHaveRiffWebpSignatureAndStayUnderSizeCaps() {'
           new = '''    @Test
-    fun trayMustUsePngSignatureAndCorrectFileName() {
-        val pngHeader = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(), 0x0D.toByte(), 0x0A.toByte(), 0x1A.toByte(), 0x0A.toByte())
-        assertTrue(WhatsAppStickerRules.hasPngSignature(pngHeader))
-        assertFalse(WhatsAppStickerRules.hasPngSignature("not-png".toByteArray()))
-        assertEquals("tray.png", StickerPack("id", "name", "publisher", emptyList()).trayFileName)
-    }
+              fun trayMustUsePngSignatureAndCorrectFileName() {
+                  val pngHeader = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(), 0x0D.toByte(), 0x0A.toByte(), 0x1A.toByte(), 0x0A.toByte())
+                  assertTrue(WhatsAppStickerRules.hasPngSignature(pngHeader))
+                  assertFalse(WhatsAppStickerRules.hasPngSignature("not-png".toByteArray()))
+                  assertEquals("tray.png", StickerPack("id", "name", "publisher", emptyList()).trayFileName)
+              }
 
-    @Test
-    fun webpFilesMustHaveRiffWebpSignatureAndStayUnderSizeCaps() {'''
+              @Test
+              fun webpFilesMustHaveRiffWebpSignatureAndStayUnderSizeCaps() {'''
           if old not in s: raise SystemExit("StickerContractTest insertion point missing")
           p.write_text(s.replace(old, new, 1), encoding="utf-8")
           p = root / "app/build.gradle.kts"
