@@ -195,8 +195,8 @@ jobs:
           PY
 
           base64 --decode v152-size.patch.bz2.b64 > /tmp/v1.5.2-size.patch.bz2
-          test "$(wc -c < v152-size.patch.bz2.b64 | tr -d ' ')" = "1844"
-          echo "e3b4fdd3e6014a9b4056752bae3cca7ec055476340eb7857dfe37c60e251bf74  /tmp/v1.5.2-size.patch.bz2" | sha256sum -c -
+          test "$(wc -c < v152-size.patch.bz2.b64 | tr -d ' ')" = "1864"
+          echo "998eb0219df3fdfcaefe056e9d2e21a0ee073736e921624eea851364a6b68432  /tmp/v1.5.2-size.patch.bz2" | sha256sum -c -
           bzip2 -t /tmp/v1.5.2-size.patch.bz2
           bzip2 -dc /tmp/v1.5.2-size.patch.bz2 > /tmp/v1.5.2-size.patch
           git apply --check --directory=ElStickersBetetkallem /tmp/v1.5.2-size.patch
