@@ -62,6 +62,13 @@ jobs:
           git apply --check --directory=ElStickersBetetkallem /tmp/v1.4.0-editor.patch
           git apply --directory=ElStickersBetetkallem /tmp/v1.4.0-editor.patch
 
+          base64 --decode v140-hotfix-detecttap.b64 > /tmp/v1.4.0-hotfix-detecttap.patch.bz2
+          echo "d45b9ee413a2308200f96b83e42c021a42ee8957a4de2b59d0c49b2d353e7612  /tmp/v1.4.0-hotfix-detecttap.patch.bz2" | sha256sum -c -
+          bzip2 -t /tmp/v1.4.0-hotfix-detecttap.patch.bz2
+          bzip2 -dc /tmp/v1.4.0-hotfix-detecttap.patch.bz2 > /tmp/v1.4.0-hotfix-detecttap.patch
+          git apply --check --directory=ElStickersBetetkallem /tmp/v1.4.0-hotfix-detecttap.patch
+          git apply --directory=ElStickersBetetkallem /tmp/v1.4.0-hotfix-detecttap.patch
+
           APP="ElStickersBetetkallem/app/src/main"
           test -f "$APP/java/com/sasa/stickersbetetkallem/MainActivity.kt"
           test -f "$APP/java/com/sasa/stickersbetetkallem/StickerPackStore.kt"
