@@ -35,10 +35,10 @@ jobs:
           bzip2 -t /tmp/v1.3-source.tar.bz2
           tar -xjf /tmp/v1.3-source.tar.bz2 -C "$GITHUB_WORKSPACE"
 
-          cat v131-hotfix-01.b64 v131-hotfix-02.b64 v131-hotfix-03.b64 > /tmp/v1.3.1-hotfix.patch.bz2.b64
-          test "$(wc -c < /tmp/v1.3.1-hotfix.patch.bz2.b64 | tr -d ' ')" = "14984"
+          cat v131-hotfix-01.b64 v131-hotfix-02.b64 v131-hotfix-03.b64 v131-hotfix-04.b64 > /tmp/v1.3.1-hotfix.patch.bz2.b64
+          test "$(wc -c < /tmp/v1.3.1-hotfix.patch.bz2.b64 | tr -d ' ')" = "15076"
           base64 --decode /tmp/v1.3.1-hotfix.patch.bz2.b64 > /tmp/v1.3.1-hotfix.patch.bz2
-          echo "6f119fb02d3c9cdf19a98fcd88726cce9bd4ce95eafcde5414fb7c4a0d42fda5  /tmp/v1.3.1-hotfix.patch.bz2" | sha256sum -c -
+          echo "1885ec60719f3f72acf679ec369e98849a1f7738c64af568ddcc9182c7a7c7b8  /tmp/v1.3.1-hotfix.patch.bz2" | sha256sum -c -
           bzip2 -t /tmp/v1.3.1-hotfix.patch.bz2
           bzip2 -dc /tmp/v1.3.1-hotfix.patch.bz2 > /tmp/v1.3.1-hotfix.patch
           git apply --check /tmp/v1.3.1-hotfix.patch
