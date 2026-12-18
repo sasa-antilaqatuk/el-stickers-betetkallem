@@ -208,8 +208,8 @@ jobs:
           echo "81fa36c4fa7e7c2f315da4e40a7236e701e22c8bb96be360e0817df6d5d4f56f  /tmp/v1.6.0-rc1-api36.patch.bz2" | sha256sum -c -
           bzip2 -t /tmp/v1.6.0-rc1-api36.patch.bz2
           bzip2 -dc /tmp/v1.6.0-rc1-api36.patch.bz2 > /tmp/v1.6.0-rc1-api36.patch
-          git apply --check --directory=ElStickersBetetkallem /tmp/v1.6.0-rc1-api36.patch
-          git apply --directory=ElStickersBetetkallem /tmp/v1.6.0-rc1-api36.patch
+          git apply --check /tmp/v1.6.0-rc1-api36.patch
+          git apply /tmp/v1.6.0-rc1-api36.patch
 
           APP="ElStickersBetetkallem/app/src/main"
           test -f "$APP/java/com/sasa/stickersbetetkallem/MainActivity.kt"
