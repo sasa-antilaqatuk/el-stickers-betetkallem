@@ -50,8 +50,8 @@ jobs:
           echo "a4d73d82e676b84e385c460769bf582f5090328e10004d824f8590278aa2c565  /tmp/v1.3.2-whatsapp-preflight.patch.bz2" | sha256sum -c -
           bzip2 -t /tmp/v1.3.2-whatsapp-preflight.patch.bz2
           bzip2 -dc /tmp/v1.3.2-whatsapp-preflight.patch.bz2 > /tmp/v1.3.2-whatsapp-preflight.patch
-          git apply --check /tmp/v1.3.2-whatsapp-preflight.patch
-          git apply /tmp/v1.3.2-whatsapp-preflight.patch
+          git apply --check --directory=ElStickersBetetkallem /tmp/v1.3.2-whatsapp-preflight.patch
+          git apply --directory=ElStickersBetetkallem /tmp/v1.3.2-whatsapp-preflight.patch
 
           APP="ElStickersBetetkallem/app/src/main"
           test -f "$APP/java/com/sasa/stickersbetetkallem/MainActivity.kt"
