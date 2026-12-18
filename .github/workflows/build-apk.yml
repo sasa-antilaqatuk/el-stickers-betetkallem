@@ -70,9 +70,9 @@ jobs:
           git apply --directory=ElStickersBetetkallem /tmp/v1.4.0-hotfix-detecttap.patch
 
           cat v150-ai-00.b64 v150-ai-01.b64 v150-ai-02.b64 > /tmp/v1.5.0-ai-background-removal.patch.bz2.b64
-          test "$(wc -c < /tmp/v1.5.0-ai-background-removal.patch.bz2.b64 | tr -d ' ')" = "9376"
+          test "$(wc -c < /tmp/v1.5.0-ai-background-removal.patch.bz2.b64 | tr -d ' ')" = "9292"
           base64 --decode /tmp/v1.5.0-ai-background-removal.patch.bz2.b64 > /tmp/v1.5.0-ai-background-removal.patch.bz2
-          echo "99b967e0415bcc31c7b8c1e4dd70f9c3cadbafc695195205aceb353ba4310887  /tmp/v1.5.0-ai-background-removal.patch.bz2" | sha256sum -c -
+          echo "1d52cebd8d0e418d37507caed57d8b317a8208047e79df640eaeb95ae2ca588f  /tmp/v1.5.0-ai-background-removal.patch.bz2" | sha256sum -c -
           bzip2 -t /tmp/v1.5.0-ai-background-removal.patch.bz2
           bzip2 -dc /tmp/v1.5.0-ai-background-removal.patch.bz2 > /tmp/v1.5.0-ai-background-removal.patch
           git apply --check --directory=ElStickersBetetkallem /tmp/v1.5.0-ai-background-removal.patch
