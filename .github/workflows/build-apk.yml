@@ -211,6 +211,14 @@ jobs:
           git apply --check /tmp/v1.6.0-rc1-api36.patch
           git apply /tmp/v1.6.0-rc1-api36.patch
 
+          base64 --decode v160-kotlin-target.patch.bz2.b64 > /tmp/v1.6.0-kotlin-target.patch.bz2
+          test "$(wc -c < v160-kotlin-target.patch.bz2.b64 | tr -d ' ')" = "420"
+          echo "d164b0e257d6ab6f1f4d6b58fa2261941c9b7cdbed24ece4548749622229fdc2  /tmp/v1.6.0-kotlin-target.patch.bz2" | sha256sum -c -
+          bzip2 -t /tmp/v1.6.0-kotlin-target.patch.bz2
+          bzip2 -dc /tmp/v1.6.0-kotlin-target.patch.bz2 > /tmp/v1.6.0-kotlin-target.patch
+          git apply --check /tmp/v1.6.0-kotlin-target.patch
+          git apply /tmp/v1.6.0-kotlin-target.patch
+
           APP="ElStickersBetetkallem/app/src/main"
           test -f "$APP/java/com/sasa/stickersbetetkallem/MainActivity.kt"
           test -f "$APP/java/com/sasa/stickersbetetkallem/StickerPackStore.kt"
@@ -229,6 +237,11 @@ jobs:
           grep -q 'abiFilters += setOf("armeabi-v7a", "arm64-v8a")' ElStickersBetetkallem/app/build.gradle.kts
           grep -q 'isMinifyEnabled = true' ElStickersBetetkallem/app/build.gradle.kts
           grep -q 'isShrinkResources = true' ElStickersBetetkallem/app/build.gradle.kts
+          grep -q 'JvmTarget.JVM_17' ElStickersBetetkallem/app/build.gradle.kts
+          if grep -q 'kotlinOptions' ElStickersBetetkallem/app/build.gradle.kts; then
+            echo "Deprecated Kotlin JVM target DSL remains in build.gradle.kts."
+            exit 1
+          fi
           grep -q 'version "8.13.2"' ElStickersBetetkallem/build.gradle.kts
           grep -q 'version "2.3.20"' ElStickersBetetkallem/build.gradle.kts
           grep -q 'android:allowBackup="false"' "$APP/AndroidManifest.xml"
