@@ -267,7 +267,7 @@ jobs:
             -x 'ElStickersBetetkallem/.gradle/*' \
                'ElStickersBetetkallem/.kotlin/*' \
                'ElStickersBetetkallem/**/build/*'
-          (cd dist && sha256sum ElStickersBetetkallem-v1.5.0-debug.apk ElStickersBetetkallem-v1.5.0-source.zip > SHA256SUMS.txt)
+          (cd dist && sha256sum ElStickersBetetkallem-v1.5.1-debug.apk ElStickersBetetkallem-v1.5.1-source.zip > SHA256SUMS.txt)
           ls -lh dist/*
 
       - name: Upload APK and source artifact
