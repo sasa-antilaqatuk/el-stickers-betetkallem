@@ -92,7 +92,7 @@ jobs:
           grep -q 'versionName = "1.5.0"' ElStickersBetetkallem/app/build.gradle.kts
           grep -q 'versionCode = 8' ElStickersBetetkallem/app/build.gradle.kts
           grep -q 'com.google.mlkit:segmentation-selfie:16.0.0-beta6' ElStickersBetetkallem/app/build.gradle.kts
-          grep -q 'AiBackgroundRemover().removePerson' "$APP/java/com/sasa/stickersbetetkallem/MainActivity.kt"
+          grep -q 'aiBackgroundRemover.removePerson' "$APP/java/com/sasa/stickersbetetkallem/MainActivity.kt"
           grep -q 'confidenceToAlpha' "$APP/java/com/sasa/stickersbetetkallem/AiBackgroundRemover.kt"
           grep -q 'sticker_pack_identifier' "$APP/java/com/sasa/stickersbetetkallem/StickerContentProvider.kt"
           grep -q 'sticker_file_name' "$APP/java/com/sasa/stickersbetetkallem/StickerContentProvider.kt"
