@@ -8,10 +8,14 @@ import java.io.File
 import java.io.IOException
 
 /**
- * Small on-device AAC recorder for voice stickers.
+ * Records a short audio asset suitable for a WhatsApp sound sticker.
+ *
+ * Android 10+ records Opus in Ogg (.opus), the preferred WhatsApp format.
+ * Older Android versions fall back to AAC in MP4 (.m4a). Before exporting an
+ * older-device .m4a file, the integration must verify that it has no MP4 edit
+ * list; WhatsApp rejects .m4a files containing an edit list.
  *
  * The caller must request RECORD_AUDIO at runtime before calling start().
- * Keep one recorder instance per recording screen and call release() when done.
  */
 class VoiceStickerRecorder(context: Context) {
     private val appContext = context.applicationContext
@@ -22,12 +26,19 @@ class VoiceStickerRecorder(context: Context) {
     @Throws(IOException::class, IllegalStateException::class)
     fun start(maxDurationMs: Int = DEFAULT_MAX_DURATION_MS): File {
         check(recorder == null) { "A recording is already active" }
-        require(maxDurationMs in 1_000..MAX_DURATION_MS) { "Duration must be between 1 and 10 seconds" }
+        require(maxDurationMs in 1_000..MAX_DURATION_MS) {
+            "Duration must be between 1 and 10 seconds"
+        }
 
         val directory = File(appContext.filesDir, "voice_stickers").apply {
             if (!exists() && !mkdirs()) throw IOException("Could not create voice sticker folder")
         }
-        val output = File.createTempFile("voice_", ".m4a", directory)
+        val useOpus = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        val output = File.createTempFile(
+            "voice_",
+            if (useOpus) ".opus" else ".m4a",
+            directory
+        )
         val newRecorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             MediaRecorder(appContext)
         } else {
@@ -37,14 +48,24 @@ class VoiceStickerRecorder(context: Context) {
 
         try {
             newRecorder.setAudioSource(MediaRecorder.AudioSource.MIC)
-            newRecorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-            newRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-            newRecorder.setAudioEncodingBitRate(64_000)
-            newRecorder.setAudioSamplingRate(44_100)
+            if (useOpus) {
+                newRecorder.setOutputFormat(MediaRecorder.OutputFormat.OGG)
+                newRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.OPUS)
+                newRecorder.setAudioEncodingBitRate(OPUS_BIT_RATE)
+                newRecorder.setAudioSamplingRate(48_000)
+            } else {
+                newRecorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+                newRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+                newRecorder.setAudioEncodingBitRate(AAC_BIT_RATE)
+                newRecorder.setAudioSamplingRate(44_100)
+            }
             newRecorder.setMaxDuration(maxDurationMs)
+            newRecorder.setMaxFileSize(MAX_SOUND_BYTES.toLong())
             newRecorder.setOutputFile(output.absolutePath)
             newRecorder.setOnInfoListener { _, what, _ ->
-                if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) {
+                if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED ||
+                    what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED
+                ) {
                     stop()
                 }
             }
@@ -61,7 +82,7 @@ class VoiceStickerRecorder(context: Context) {
         }
     }
 
-    /** Stops and returns the completed audio file. Invalid/empty recordings are deleted. */
+    /** Stops and returns the completed file if it meets WhatsApp's basic size bounds. */
     @Synchronized
     fun stop(): File? {
         val current = recorder ?: return null
@@ -70,14 +91,20 @@ class VoiceStickerRecorder(context: Context) {
         activeFile = null
         return try {
             current.stop()
-            output?.takeIf { it.exists() && it.length() > 1_024L }
+            output?.takeIf {
+                it.isFile && it.length() > MIN_SOUND_BYTES && it.length() <= MAX_SOUND_BYTES
+            }
         } catch (_: RuntimeException) {
             output?.delete()
             null
         } finally {
             runCatching { current.reset() }
             current.release()
-            if (output != null && (!output.exists() || output.length() <= 1_024L)) output.delete()
+            if (output != null &&
+                (!output.exists() || output.length() <= MIN_SOUND_BYTES || output.length() > MAX_SOUND_BYTES)
+            ) {
+                output.delete()
+            }
         }
     }
 
@@ -101,10 +128,14 @@ class VoiceStickerRecorder(context: Context) {
     companion object {
         const val DEFAULT_MAX_DURATION_MS = 10_000
         const val MAX_DURATION_MS = 10_000
+        const val MAX_SOUND_BYTES = 256 * 1024
+        private const val MIN_SOUND_BYTES = 1_024L
+        private const val OPUS_BIT_RATE = 32_000
+        private const val AAC_BIT_RATE = 64_000
     }
 }
 
-/** Minimal playback helper. Call stop() when leaving the screen. */
+/** Plays a voice sticker locally. Call stop() when leaving the screen. */
 class VoiceStickerPlayer {
     private var player: MediaPlayer? = null
 
