@@ -331,27 +331,27 @@ jobs:
           cp ElStickersBetetkallem/app/build/outputs/apk/debug/app-debug.apk dist/ElStickersBetetkallem-v1.6.0-debug-arm.apk
           cp ElStickersBetetkallem/app/build/outputs/apk/release/app-release.apk dist/ElStickersBetetkallem-v1.6.0-optimized-arm-qa.apk
           cp ElStickersBetetkallem/app/build/outputs/bundle/release/app-release.aab dist/ElStickersBetetkallem-v1.6.0-qa.aab
-          unzip -l dist/ElStickersBetetkallem-v1.6.0-rc1-optimized-arm-qa.apk > /tmp/release-apk-contents.txt
+          unzip -l dist/ElStickersBetetkallem-v1.6.0-optimized-arm-qa.apk > /tmp/release-apk-contents.txt
           grep -q 'lib/arm64-v8a/libxeno_native.so' /tmp/release-apk-contents.txt
           grep -q 'lib/armeabi-v7a/libxeno_native.so' /tmp/release-apk-contents.txt
           if grep -Eq 'lib/(x86|x86_64)/' /tmp/release-apk-contents.txt; then
             echo "Unexpected x86 native libraries in ARM phone APK."
             exit 1
           fi
-          unzip -l dist/ElStickersBetetkallem-v1.6.0-rc1-qa.aab > /tmp/release-aab-contents.txt
+          unzip -l dist/ElStickersBetetkallem-v1.6.0-qa.aab > /tmp/release-aab-contents.txt
           grep -q 'base/lib/arm64-v8a/libxeno_native.so' /tmp/release-aab-contents.txt
           grep -q 'base/lib/armeabi-v7a/libxeno_native.so' /tmp/release-aab-contents.txt
           if grep -Eq 'base/lib/(x86|x86_64)/' /tmp/release-aab-contents.txt; then
             echo "Unexpected x86 native libraries in ARM Play bundle."
             exit 1
           fi
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose dist/ElStickersBetetkallem-v1.6.0-rc1-optimized-arm-qa.apk
-          jarsigner -verify dist/ElStickersBetetkallem-v1.6.0-rc1-qa.aab
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose dist/ElStickersBetetkallem-v1.6.0-optimized-arm-qa.apk
+          jarsigner -verify dist/ElStickersBetetkallem-v1.6.0-qa.aab
           zip -qr dist/ElStickersBetetkallem-v1.6.0-source.zip ElStickersBetetkallem \
             -x 'ElStickersBetetkallem/.gradle/*' \
                'ElStickersBetetkallem/.kotlin/*' \
                'ElStickersBetetkallem/**/build/*'
-          (cd dist && sha256sum ElStickersBetetkallem-v1.6.0-rc1-debug-arm.apk ElStickersBetetkallem-v1.6.0-rc1-optimized-arm-qa.apk ElStickersBetetkallem-v1.6.0-rc1-qa.aab ElStickersBetetkallem-v1.6.0-rc1-source.zip > SHA256SUMS.txt)
+          (cd dist && sha256sum ElStickersBetetkallem-v1.6.0-debug-arm.apk ElStickersBetetkallem-v1.6.0-optimized-arm-qa.apk ElStickersBetetkallem-v1.6.0-qa.aab ElStickersBetetkallem-v1.6.0-source.zip > SHA256SUMS.txt)
           ls -lh dist/*
 
       - name: Upload APK and source artifact
