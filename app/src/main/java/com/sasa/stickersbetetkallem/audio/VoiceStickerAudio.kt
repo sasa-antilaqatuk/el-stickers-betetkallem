@@ -1,0 +1,153 @@
+package com.sasa.stickersbetetkallem.audio
+
+import android.content.Context
+import android.media.MediaPlayer
+import android.media.MediaRecorder
+import android.os.Build
+import java.io.File
+import java.io.IOException
+
+/**
+ * Small on-device AAC recorder for voice stickers.
+ *
+ * The caller must request RECORD_AUDIO at runtime before calling start().
+ * Keep one recorder instance per recording screen and call release() when done.
+ */
+class VoiceStickerRecorder(context: Context) {
+    private val appContext = context.applicationContext
+    private var recorder: MediaRecorder? = null
+    private var activeFile: File? = null
+
+    @Synchronized
+    @Throws(IOException::class, IllegalStateException::class)
+    fun start(maxDurationMs: Int = DEFAULT_MAX_DURATION_MS): File {
+        check(recorder == null) { "A recording is already active" }
+        require(maxDurationMs in 1_000..MAX_DURATION_MS) { "Duration must be between 1 and 10 seconds" }
+
+        val directory = File(appContext.filesDir, "voice_stickers").apply {
+            if (!exists() && !mkdirs()) throw IOException("Could not create voice sticker folder")
+        }
+        val output = File.createTempFile("voice_", ".m4a", directory)
+        val newRecorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            MediaRecorder(appContext)
+        } else {
+            @Suppress("DEPRECATION")
+            MediaRecorder()
+        }
+
+        try {
+            newRecorder.setAudioSource(MediaRecorder.AudioSource.MIC)
+            newRecorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            newRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            newRecorder.setAudioEncodingBitRate(64_000)
+            newRecorder.setAudioSamplingRate(44_100)
+            newRecorder.setMaxDuration(maxDurationMs)
+            newRecorder.setOutputFile(output.absolutePath)
+            newRecorder.setOnInfoListener { _, what, _ ->
+                if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) {
+                    stop()
+                }
+            }
+            newRecorder.prepare()
+            newRecorder.start()
+            recorder = newRecorder
+            activeFile = output
+            return output
+        } catch (error: Exception) {
+            runCatching { newRecorder.reset() }
+            runCatching { newRecorder.release() }
+            output.delete()
+            throw error
+        }
+    }
+
+    /** Stops and returns the completed audio file. Invalid/empty recordings are deleted. */
+    @Synchronized
+    fun stop(): File? {
+        val current = recorder ?: return null
+        val output = activeFile
+        recorder = null
+        activeFile = null
+        return try {
+            current.stop()
+            output?.takeIf { it.exists() && it.length() > 1_024L }
+        } catch (_: RuntimeException) {
+            output?.delete()
+            null
+        } finally {
+            runCatching { current.reset() }
+            current.release()
+            if (output != null && (!output.exists() || output.length() <= 1_024L)) output.delete()
+        }
+    }
+
+    @Synchronized
+    fun cancel() {
+        val current = recorder
+        val output = activeFile
+        recorder = null
+        activeFile = null
+        if (current != null) {
+            runCatching { current.stop() }
+            runCatching { current.reset() }
+            current.release()
+        }
+        output?.delete()
+    }
+
+    @Synchronized
+    fun release() = cancel()
+
+    companion object {
+        const val DEFAULT_MAX_DURATION_MS = 10_000
+        const val MAX_DURATION_MS = 10_000
+    }
+}
+
+/** Minimal playback helper. Call stop() when leaving the screen. */
+class VoiceStickerPlayer {
+    private var player: MediaPlayer? = null
+
+    @Synchronized
+    fun play(file: File, onFinished: (() -> Unit)? = null) {
+        stop()
+        require(file.isFile && file.length() > 0L) { "Audio file does not exist" }
+        val next = MediaPlayer()
+        try {
+            next.setDataSource(file.absolutePath)
+            next.setOnCompletionListener {
+                synchronized(this) {
+                    if (player === it) {
+                        player = null
+                        it.release()
+                    }
+                }
+                onFinished?.invoke()
+            }
+            next.setOnErrorListener { mp, _, _ ->
+                synchronized(this) {
+                    if (player === mp) player = null
+                    mp.release()
+                }
+                onFinished?.invoke()
+                true
+            }
+            next.prepare()
+            player = next
+            next.start()
+        } catch (error: Exception) {
+            next.release()
+            throw error
+        }
+    }
+
+    @Synchronized
+    fun stop() {
+        val current = player
+        player = null
+        if (current != null) {
+            runCatching { if (current.isPlaying) current.stop() }
+            current.release()
+        }
+    }
+}
