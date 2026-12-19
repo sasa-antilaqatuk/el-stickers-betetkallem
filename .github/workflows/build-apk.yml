@@ -282,7 +282,7 @@ jobs:
           grep -q 'fun exportBackup' "$APP/java/com/sasa/stickersbetetkallem/StickerPackStore.kt"
           grep -q 'fun importBackup' "$APP/java/com/sasa/stickersbetetkallem/StickerPackStore.kt"
           grep -q 'StickerBackupRules.isSafeArchiveEntryName' "$APP/java/com/sasa/stickersbetetkallem/StickerPackStore.kt"
-          grep -q 'MAX_BACKUP_BYTES = 35 * 1024 * 1024' "$APP/java/com/sasa/stickersbetetkallem/StickerPackStore.kt"
+          grep -q 'const val MAX_BACKUP_BYTES = 35 * 1024 * 1024' "$APP/java/com/sasa/stickersbetetkallem/StickerPackStore.kt"
           echo "v1.6.0 Android 16, ARM-only R8, AI segmentation, tray PNG, safe ZIP backup and restore verified."
 
       - name: Set up Java 17
