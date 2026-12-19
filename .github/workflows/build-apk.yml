@@ -236,7 +236,9 @@ jobs:
           git apply --check /tmp/v1.6.0-final-backup.patch
           git apply /tmp/v1.6.0-final-backup.patch
 
-          base64 --decode voice-stickers-1.6.1.patch.bz2.b64 > /tmp/voice-stickers-1.6.1.patch.bz2
+          cat voice-stickers-patch-00.b64 voice-stickers-patch-01.b64 voice-stickers-patch-02.b64 voice-stickers-patch-03-fixed.b64 voice-stickers-patch-04.b64 voice-stickers-patch-05.b64 voice-stickers-patch-06.b64 voice-stickers-patch-07.b64 voice-stickers-patch-08.b64 voice-stickers-patch-09.b64 voice-stickers-patch-10.b64 voice-stickers-patch-11.b64 > /tmp/voice-stickers-1.6.1.patch.bz2.b64
+          test "$(wc -c < /tmp/voice-stickers-1.6.1.patch.bz2.b64 | tr -d ' ')" = "21084"
+          base64 --decode /tmp/voice-stickers-1.6.1.patch.bz2.b64 > /tmp/voice-stickers-1.6.1.patch.bz2
           echo "4409d296e71375cd44ba674e31dc209e86ffebe632ce114f2c61f86fd3f2c1fa  /tmp/voice-stickers-1.6.1.patch.bz2" | sha256sum -c -
           bzip2 -t /tmp/voice-stickers-1.6.1.patch.bz2
           bzip2 -dc /tmp/voice-stickers-1.6.1.patch.bz2 > /tmp/voice-stickers-1.6.1.patch
