@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build-apk:
-    name: Build Android APK v1.6.0-rc1 (Android 16 / ARM)
+    name: Build Android APK v1.6.0 (Android 16 / ARM)
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -227,6 +227,15 @@ jobs:
           git apply --check /tmp/v1.6.0-kotlin-target-location.patch
           git apply /tmp/v1.6.0-kotlin-target-location.patch
 
+          cat v160-final-backup-01.b64 v160-final-backup-02.b64 > /tmp/v1.6.0-final-backup.patch.bz2.b64
+          test "$(wc -c < /tmp/v1.6.0-final-backup.patch.bz2.b64 | tr -d ' ')" = "8424"
+          base64 --decode /tmp/v1.6.0-final-backup.patch.bz2.b64 > /tmp/v1.6.0-final-backup.patch.bz2
+          echo "d7eeb9e53573bbe6761d9afe57bc0247c34d186665ea914f2a255a5727c8e5c7  /tmp/v1.6.0-final-backup.patch.bz2" | sha256sum -c -
+          bzip2 -t /tmp/v1.6.0-final-backup.patch.bz2
+          bzip2 -dc /tmp/v1.6.0-final-backup.patch.bz2 > /tmp/v1.6.0-final-backup.patch
+          git apply --check /tmp/v1.6.0-final-backup.patch
+          git apply /tmp/v1.6.0-final-backup.patch
+
           APP="ElStickersBetetkallem/app/src/main"
           test -f "$APP/java/com/sasa/stickersbetetkallem/MainActivity.kt"
           test -f "$APP/java/com/sasa/stickersbetetkallem/StickerPackStore.kt"
@@ -235,11 +244,13 @@ jobs:
           test -f "$APP/java/com/sasa/stickersbetetkallem/WhatsAppStickerRules.kt"
           test -f "$APP/java/com/sasa/stickersbetetkallem/BackgroundEraser.kt"
           test -f "$APP/java/com/sasa/stickersbetetkallem/AiBackgroundRemover.kt"
+          test -f "$APP/java/com/sasa/stickersbetetkallem/StickerBackupRules.kt"
           test -f ElStickersBetetkallem/app/src/test/java/com/sasa/stickersbetetkallem/StickerContractTest.kt
+          test -f ElStickersBetetkallem/app/src/test/java/com/sasa/stickersbetetkallem/StickerBackupRulesTest.kt
           test -f ElStickersBetetkallem/app/src/test/java/com/sasa/stickersbetetkallem/BackgroundEraserTest.kt
           test -f ElStickersBetetkallem/app/src/test/java/com/sasa/stickersbetetkallem/AiBackgroundRemoverTest.kt
-          grep -q 'versionName = "1.6.0-rc1"' ElStickersBetetkallem/app/build.gradle.kts
-          grep -q 'versionCode = 11' ElStickersBetetkallem/app/build.gradle.kts
+          grep -q 'versionName = "1.6.0"' ElStickersBetetkallem/app/build.gradle.kts
+          grep -q 'versionCode = 12' ElStickersBetetkallem/app/build.gradle.kts
           grep -q 'compileSdk = 36' ElStickersBetetkallem/app/build.gradle.kts
           grep -q 'targetSdk = 36' ElStickersBetetkallem/app/build.gradle.kts
           grep -q 'abiFilters += setOf("armeabi-v7a", "arm64-v8a")' ElStickersBetetkallem/app/build.gradle.kts
@@ -268,7 +279,11 @@ jobs:
           grep -q 'WEBP_LOSSLESS' "$APP/java/com/sasa/stickersbetetkallem/StickerPackStore.kt"
           grep -q 'BackgroundEraser.removeConnected' "$APP/java/com/sasa/stickersbetetkallem/MainActivity.kt"
           grep -q 'whiteOutline' "$APP/java/com/sasa/stickersbetetkallem/StickerPackStore.kt"
-          echo "v1.6.0-rc1 Android 16 target, API36, ARM-only R8, privacy docs, app icon, tray PNG migration and AI segmentation verified."
+          grep -q 'fun exportBackup' "$APP/java/com/sasa/stickersbetetkallem/StickerPackStore.kt"
+          grep -q 'fun importBackup' "$APP/java/com/sasa/stickersbetetkallem/StickerPackStore.kt"
+          grep -q 'StickerBackupRules.isSafeArchiveEntryName' "$APP/java/com/sasa/stickersbetetkallem/StickerPackStore.kt"
+          grep -q 'MAX_BACKUP_BYTES = 35 * 1024 * 1024' "$APP/java/com/sasa/stickersbetetkallem/StickerPackStore.kt"
+          echo "v1.6.0 Android 16, ARM-only R8, AI segmentation, tray PNG, safe ZIP backup and restore verified."
 
       - name: Set up Java 17
         uses: actions/setup-java@v5
@@ -313,9 +328,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp ElStickersBetetkallem/app/build/outputs/apk/debug/app-debug.apk dist/ElStickersBetetkallem-v1.6.0-rc1-debug-arm.apk
-          cp ElStickersBetetkallem/app/build/outputs/apk/release/app-release.apk dist/ElStickersBetetkallem-v1.6.0-rc1-optimized-arm-qa.apk
-          cp ElStickersBetetkallem/app/build/outputs/bundle/release/app-release.aab dist/ElStickersBetetkallem-v1.6.0-rc1-qa.aab
+          cp ElStickersBetetkallem/app/build/outputs/apk/debug/app-debug.apk dist/ElStickersBetetkallem-v1.6.0-debug-arm.apk
+          cp ElStickersBetetkallem/app/build/outputs/apk/release/app-release.apk dist/ElStickersBetetkallem-v1.6.0-optimized-arm-qa.apk
+          cp ElStickersBetetkallem/app/build/outputs/bundle/release/app-release.aab dist/ElStickersBetetkallem-v1.6.0-qa.aab
           unzip -l dist/ElStickersBetetkallem-v1.6.0-rc1-optimized-arm-qa.apk > /tmp/release-apk-contents.txt
           grep -q 'lib/arm64-v8a/libxeno_native.so' /tmp/release-apk-contents.txt
           grep -q 'lib/armeabi-v7a/libxeno_native.so' /tmp/release-apk-contents.txt
@@ -332,7 +347,7 @@ jobs:
           fi
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose dist/ElStickersBetetkallem-v1.6.0-rc1-optimized-arm-qa.apk
           jarsigner -verify dist/ElStickersBetetkallem-v1.6.0-rc1-qa.aab
-          zip -qr dist/ElStickersBetetkallem-v1.6.0-rc1-source.zip ElStickersBetetkallem \
+          zip -qr dist/ElStickersBetetkallem-v1.6.0-source.zip ElStickersBetetkallem \
             -x 'ElStickersBetetkallem/.gradle/*' \
                'ElStickersBetetkallem/.kotlin/*' \
                'ElStickersBetetkallem/**/build/*'
@@ -342,7 +357,7 @@ jobs:
       - name: Upload APK and source artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ElStickersBetetkallem-APK-v1.6.0-rc1
+          name: ElStickersBetetkallem-APK-v1.6.0
           path: dist/*
           if-no-files-found: error
           retention-days: 30
